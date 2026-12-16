@@ -1,0 +1,14 @@
+node_modules
+.DS_Store
+dist
+.output
+.nitro
+.tanstack
+*.local
+.env
+coverage
+playwright-report
+test-results
+
+# Enunciado y documentación de terceros: no se publican en el repo
+*.pdf
