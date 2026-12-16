@@ -6,6 +6,7 @@
   --color-text: #222;
   --color-text-muted: #666;
   --color-border: #e5e5e5;
+  --color-border-strong: #ccc;
   --color-surface: #fff;
   --color-surface-alt: #f9f9f9;
 
@@ -27,6 +28,7 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --shadow-card: 0 1px 4px rgb(0 0 0 / 35%);
+  --shadow-card-hover: 0 3px 10px rgb(0 0 0 / 35%);
 
   /* Layout: custom properties do not work in media queries, so breakpoints live there. */
   --page-max-width: 75rem;

@@ -2,6 +2,7 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-r
 import type { ReactNode } from 'react';
 import { AppLayout } from '@/ui/layout/AppLayout';
 import { NotFoundPage } from '@/ui/pages/NotFoundPage';
+import { PodcastFilterProvider } from '@/ui/state/PodcastFilterContext';
 import globalCss from '@/ui/styles/global.css?url';
 
 export const Route = createRootRoute({
@@ -23,9 +24,11 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   return (
-    <AppLayout>
-      <Outlet />
-    </AppLayout>
+    <PodcastFilterProvider>
+      <AppLayout>
+        <Outlet />
+      </AppLayout>
+    </PodcastFilterProvider>
   );
 }
 

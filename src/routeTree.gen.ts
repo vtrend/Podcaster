@@ -10,33 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PodcastPodcastIdRouteImport } from './routes/podcast.$podcastId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PodcastPodcastIdRoute = PodcastPodcastIdRouteImport.update({
+  id: '/podcast/$podcastId',
+  path: '/podcast/$podcastId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/podcast/$podcastId': typeof PodcastPodcastIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/podcast/$podcastId': typeof PodcastPodcastIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/podcast/$podcastId': typeof PodcastPodcastIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/podcast/$podcastId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/podcast/$podcastId'
+  id: '__root__' | '/' | '/podcast/$podcastId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PodcastPodcastIdRoute: typeof PodcastPodcastIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +58,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/podcast/$podcastId': {
+      id: '/podcast/$podcastId'
+      path: '/podcast/$podcastId'
+      fullPath: '/podcast/$podcastId'
+      preLoaderRoute: typeof PodcastPodcastIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PodcastPodcastIdRoute: PodcastPodcastIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
