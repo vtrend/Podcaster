@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { HomePage } from './HomePage';
 
-test('shows the application title', () => {
+test('shows its heading', () => {
   render(<HomePage />);
 
-  expect(screen.getByRole('heading', { name: 'Podcaster' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Music podcasts' })).toBeInTheDocument();
 });
