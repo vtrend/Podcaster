@@ -10,6 +10,7 @@
     "types": ["vite/client", "node"],
     "paths": { "@/*": ["./src/*"] },
     "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
     "strict": true,

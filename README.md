@@ -4,7 +4,7 @@ Mini-aplicación para escuchar podcasts musicales, con TanStack Start (SSR), Rea
 
 ## Requisitos
 
-- Node.js 22.12 o superior
+- Node.js 22.18 o superior
 - pnpm 10
 - Google Chrome (solo para los tests e2e)
 
@@ -36,6 +36,7 @@ src/
   domain/          Entidades y regla de vigencia de los datos. No depende de nada.
   application/     Catálogo de podcasts (casos de uso) y los puertos que necesita.
   infrastructure/  Implementación de los puertos: API de Apple y almacenes.
+  composition/     Único punto donde se eligen las implementaciones.
   ui/              Componentes, estilos y formato.
   routes/          Rutas de TanStack Start.
 ```
@@ -57,11 +58,21 @@ navegador y sin esperar un día.
 
 - El listado y cada detalle se guardan con la fecha en que se pidieron y solo se vuelven a pedir
   cuando ha pasado más de un día.
+- En la primera carga responde el servidor con su propia caché. El navegador guarda esos datos con su
+  fecha original, y en las navegaciones siguientes lee de `localStorage` sin pasar por el servidor.
 - El almacén es un puerto con dos implementaciones: `localStorage` en el navegador y memoria, con
   tamaño limitado, en el servidor.
 - Las peticiones simultáneas del mismo recurso comparten una única llamada.
 - No se guardan errores, listados vacíos ni podcasts inexistentes.
 - Si `localStorage` se llena, se eliminan primero los datos más antiguos de la aplicación.
+
+### Componentes y estado
+
+- `pages/` compone cada vista y `podcasts/` contiene piezas que solo reciben props, fáciles de probar
+  y reutilizar: `PodcastFilter`, `PodcastGrid` y `PodcastCard`.
+- Las rutas cargan los datos y se los pasan a la página, que no sabe de dónde salen.
+- El texto del filtro está en un contexto de React (`PodcastFilterContext`) por encima de las rutas,
+  para conservarlo al volver de un podcast. La regla de filtrado es una función pura del dominio.
 
 ### Estilos
 
