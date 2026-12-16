@@ -1,5 +1,7 @@
-import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router';
+import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { AppLayout } from '@/ui/layout/AppLayout';
+import { NotFoundPage } from '@/ui/pages/NotFoundPage';
 import globalCss from '@/ui/styles/global.css?url';
 
 export const Route = createRootRoute({
@@ -15,7 +17,17 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  component: RootLayout,
+  notFoundComponent: NotFoundPage,
 });
+
+function RootLayout() {
+  return (
+    <AppLayout>
+      <Outlet />
+    </AppLayout>
+  );
+}
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (

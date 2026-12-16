@@ -63,6 +63,13 @@ navegador y sin esperar un día.
 - No se guardan errores, listados vacíos ni podcasts inexistentes.
 - Si `localStorage` se llena, se eliminan primero los datos más antiguos de la aplicación.
 
+### Estilos
+
+- CSS escrito desde cero con CSS Modules: cada componente tiene su archivo y las clases no chocan.
+- Colores, espacios, tipografía y sombras son variables CSS definidas en `ui/styles/tokens.css`.
+- La carga de la cabecera se obtiene del estado del router mediante el hook `useIsNavigating`, así
+  que cubre cualquier navegación sin que cada vista tenga que avisar.
+
 ### Ejemplo de test
 
 ```ts
