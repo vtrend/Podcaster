@@ -28,3 +28,51 @@ pnpm install
 | `pnpm typecheck` | Comprueba los tipos                                           |
 | `pnpm test`      | Tests unitarios y de componentes (Vitest y Testing Library)   |
 | `pnpm test:e2e`  | Tests e2e sobre el build de producción (Playwright)           |
+
+## Arquitectura
+
+```
+src/
+  domain/          Entidades y regla de vigencia de los datos. No depende de nada.
+  application/     Catálogo de podcasts (casos de uso) y los puertos que necesita.
+  infrastructure/  Implementación de los puertos: API de Apple y almacenes.
+  ui/              Componentes, estilos y formato.
+  routes/          Rutas de TanStack Start.
+```
+
+Las dependencias apuntan hacia el dominio. El catálogo recibe por parámetro el origen de datos
+(`PodcastSource`), el almacén (`SnapshotStore`) y el reloj, así que se prueba sin red, sin
+navegador y sin esperar un día.
+
+### Origen de datos
+
+- Se llama directamente a Apple, que ya responde con cabeceras CORS. AllOrigins, el proxy que
+  sugiere el enunciado, devolvió errores 522 de forma intermitente durante el desarrollo.
+- El endpoint de detalle no incluye la descripción del podcast. Se toma del listado, por lo que un
+  podcast que no esté entre los 100 más populares se muestra sin ella.
+- `episodeCount` es el total de episodios del podcast. El listado contiene los 20 más recientes, el
+  límite de la URL del enunciado.
+
+### Estrategia de caché
+
+- El listado y cada detalle se guardan con la fecha en que se pidieron y solo se vuelven a pedir
+  cuando ha pasado más de un día.
+- El almacén es un puerto con dos implementaciones: `localStorage` en el navegador y memoria, con
+  tamaño limitado, en el servidor.
+- Las peticiones simultáneas del mismo recurso comparten una única llamada.
+- No se guardan errores, listados vacíos ni podcasts inexistentes.
+- Si `localStorage` se llena, se eliminan primero los datos más antiguos de la aplicación.
+
+### Ejemplo de test
+
+```ts
+test('requests again when more than a day has passed', async () => {
+  const { catalog, source, clock } = setup();
+  await catalog.getTopPodcasts();
+
+  clock.advance(ONE_DAY_MS + 1);
+  await catalog.getTopPodcasts();
+
+  expect(source.fetchTopPodcasts).toHaveBeenCalledTimes(2);
+});
+```
