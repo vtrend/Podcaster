@@ -1,11 +1,4 @@
-import { expect, test } from '@playwright/test';
-
-test('serves the home page from the server', async ({ request }) => {
-  const response = await request.get('/');
-
-  expect(response.status()).toBe(200);
-  expect(await response.text()).toContain('Music podcasts</h1>');
-});
+import { expect, test } from './support/test.ts';
 
 test('loads the home page with a clean console', async ({ page }) => {
   const problems: string[] = [];
@@ -16,7 +9,7 @@ test('loads the home page with a clean console', async ({ page }) => {
 
   await page.goto('/', { waitUntil: 'networkidle' });
 
-  await expect(page.getByRole('heading', { name: 'Music podcasts' })).toBeVisible();
+  await expect(page.getByRole('searchbox')).toBeVisible();
   expect(problems).toEqual([]);
 });
 

@@ -1,7 +1,7 @@
 import viteReact from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-// Separado de vite.config.ts: los tests unitarios no necesitan el plugin de SSR.
+// Apart from vite.config.ts because unit tests do not need the SSR plugin.
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [viteReact()],
