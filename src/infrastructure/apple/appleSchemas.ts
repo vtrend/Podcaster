@@ -19,7 +19,7 @@ const topPodcastEntry = z.object({
 });
 
 const topPodcasts = z.object({
-  feed: z.object({ entry: z.optional(z.array(topPodcastEntry)) }),
+  feed: z.object({ entry: z.optional(z.array(z.unknown())) }),
 });
 
 const podcast = z.object({
@@ -45,16 +45,20 @@ const lookup = z.object({ results: z.array(z.unknown()) });
 const podcastMark = z.object({ wrapperType: z.literal('track') });
 
 export type TopPodcastEntryDto = z.infer<typeof topPodcastEntry>;
-export type TopPodcastsDto = z.infer<typeof topPodcasts>;
 export type PodcastDto = z.infer<typeof podcast>;
 export type EpisodeDto = z.infer<typeof episode>;
+
+export interface TopPodcastsDto {
+  feed: { entry: TopPodcastEntryDto[] };
+}
 
 export interface LookupDto {
   results: (PodcastDto | EpisodeDto)[];
 }
 
 export function parseTopPodcasts(response: unknown): TopPodcastsDto {
-  return parse(topPodcasts, response, 'top podcasts');
+  const { feed } = parse(topPodcasts, response, 'top podcasts');
+  return { feed: { entry: parseItems(topPodcastEntry, feed.entry ?? [], 'podcast') } };
 }
 
 export function parseLookup(response: unknown): LookupDto {
@@ -68,28 +72,33 @@ export function parseLookup(response: unknown): LookupDto {
   }
 
   const episodes = results.filter((result) => !isPodcast(result));
-  return { results: [parse(podcast, podcasts[0], 'podcast'), ...parseEpisodes(episodes)] };
+  return {
+    results: [parse(podcast, podcasts[0], 'podcast'), ...parseItems(episode, episodes, 'episode')],
+  };
 }
 
-/** One wrong episode must not hide the rest of the podcast, so it is left out with a warning. */
-function parseEpisodes(results: unknown[]): EpisodeDto[] {
+/** One wrong item must not hide the others, so it is left out with a warning. */
+function parseItems<Schema extends z.ZodMiniType>(
+  schema: Schema,
+  items: unknown[],
+  name: string,
+): z.infer<Schema>[] {
   const problems: string[] = [];
-  const episodes = results.flatMap((result) => {
-    const { success, data, error } = z.safeParse(episode, result);
-    if (success) return [data];
-    problems.push(z.prettifyError(error));
+  const validItems = items.flatMap((item) => {
+    const result = z.safeParse(schema, item);
+    if (result.success) return [result.data];
+    problems.push(z.prettifyError(result.error));
     return [];
   });
 
   // When all of them are wrong the format has changed: an empty list would be stored for a day.
-  if (problems.length > 0 && episodes.length === 0) {
-    throw new Error(`Invalid Apple episodes response:
-${problems[0]}`);
+  if (problems.length > 0 && validItems.length === 0) {
+    throw new Error(`Invalid Apple ${name} list:\n${problems[0]}`);
   }
-  for (const problem of problems)
-    console.warn(`Apple episode left out:
-${problem}`);
-  return episodes;
+  for (const problem of problems) {
+    console.warn(`Apple ${name} left out:\n${problem}`);
+  }
+  return validItems;
 }
 
 function parse<Schema extends z.ZodMiniType>(
