@@ -1,50 +1,70 @@
 import type { SnapshotStore } from '@/application/ports';
 import type { Snapshot } from '@/domain/snapshot';
+import { createMemoryStore } from './memoryStore';
 
 const ROOT_PREFIX = 'podcaster:';
-/** Change the version when the stored shape changes, so old data is ignored. */
 const PREFIX = `${ROOT_PREFIX}v1:`;
 
-/** Keeps the data in the browser between visits. A failing storage never breaks the app. */
-export function createWebStorageStore(storage: Storage): SnapshotStore {
-  function readRaw(storageKey: string): Snapshot<unknown> | null {
-    try {
-      const value: unknown = JSON.parse(storage.getItem(storageKey) ?? 'null');
-      return isSnapshot(value) ? value : null;
-    } catch {
-      return null;
-    }
+/** Resolve lazily: even accessing window.localStorage may throw a SecurityError. */
+export function createWebStorageStore(access: Storage | (() => Storage)): SnapshotStore {
+  const fallback = createMemoryStore();
+  let unavailable = false;
+  const storage = () => (typeof access === 'function' ? access() : access);
+
+  function readRaw(target: Storage, key: string): Snapshot<unknown> | null {
+    const value: unknown = JSON.parse(target.getItem(key) ?? 'null');
+    return isSnapshot(value) ? value : null;
   }
 
-  function ownKeys(): string[] {
-    return Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
+  function removeOldest(target: Storage): boolean {
+    const keys = Array.from({ length: target.length }, (_, i) => target.key(i)).filter(
       (key): key is string => key?.startsWith(ROOT_PREFIX) ?? false,
     );
-  }
-
-  /** Unreadable entries and those from other versions go first, then the oldest. */
-  function removeOldest(): boolean {
-    const age = (key: string) => (key.startsWith(PREFIX) ? (readRaw(key)?.requestedAt ?? 0) : 0);
-    const [oldest] = ownKeys().sort((a, b) => age(a) - age(b));
+    const age = (key: string) => {
+      try {
+        return key.startsWith(PREFIX) ? (readRaw(target, key)?.requestedAt ?? 0) : 0;
+      } catch {
+        return 0;
+      }
+    };
+    const [oldest] = keys.sort((a, b) => age(a) - age(b));
     if (!oldest) return false;
-    storage.removeItem(oldest);
+    target.removeItem(oldest);
     return true;
   }
 
   return {
-    read: <T>(key: string) => readRaw(PREFIX + key) as Snapshot<T> | null,
-
+    read<T>(key: string): Snapshot<T> | null {
+      if (unavailable) return fallback.read<T>(key);
+      try {
+        return readRaw(storage(), PREFIX + key) as Snapshot<T> | null;
+      } catch {
+        return fallback.read<T>(key);
+      }
+    },
     write(key, snapshot) {
-      const value = JSON.stringify(snapshot);
-      let hasRoom = true;
-      while (hasRoom) {
-        try {
-          storage.setItem(PREFIX + key, value);
-          return;
-        } catch (error) {
-          hasRoom = removeOldest();
-          if (!hasRoom) console.error('The data could not be stored', error);
+      fallback.write(key, snapshot);
+      if (unavailable) return;
+      try {
+        const target = storage();
+        const value = JSON.stringify(snapshot);
+        while (true) {
+          try {
+            target.setItem(PREFIX + key, value);
+            return;
+          } catch (error) {
+            // Only quota failures justify deleting cached entries.
+            if (
+              !(error instanceof DOMException) ||
+              error.name !== 'QuotaExceededError' ||
+              !removeOldest(target)
+            )
+              throw error;
+          }
         }
+      } catch (error) {
+        unavailable = true;
+        console.error('Persistent storage unavailable; using memory', error);
       }
     },
   };
@@ -56,6 +76,8 @@ function isSnapshot(value: unknown): value is Snapshot<unknown> {
     value !== null &&
     'data' in value &&
     'requestedAt' in value &&
-    typeof value.requestedAt === 'number'
+    typeof value.requestedAt === 'number' &&
+    Number.isFinite(value.requestedAt) &&
+    value.requestedAt >= 0
   );
 }

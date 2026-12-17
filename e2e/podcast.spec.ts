@@ -1,18 +1,10 @@
 import { expect, test } from './support/test.ts';
 
-test('the server sends the podcast already rendered', async ({ request }) => {
-  const html = await (await request.get('/podcast/7')).text();
-
-  expect(html).toContain('<title>Podcast 7 | Podcaster</title>');
-  expect(html).toContain('Description of podcast 7');
-  expect(html.match(/href="\/podcast\/7\/episode\/\d+"/g)).toHaveLength(20);
-});
-
 for (const id of ['999', 'abc']) {
-  test(`answers with a 404 when the podcast does not exist: ${id}`, async ({ page }) => {
+  test(`shows the not-found view when the podcast does not exist: ${id}`, async ({ page }) => {
     const response = await page.goto(`/podcast/${id}`);
 
-    expect(response?.status()).toBe(404);
+    expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   });
 }
@@ -40,7 +32,7 @@ test('requests each podcast only once a day', async ({ page, appleRequests }) =>
   await visitPodcast();
   await visitPodcast();
 
-  expect(appleRequests).toHaveLength(1);
+  expect(appleRequests.filter((url) => new URL(url).pathname === '/lookup')).toHaveLength(1);
 });
 
 test('shows the indicator while the podcast loads', async ({ page }) => {

@@ -6,7 +6,7 @@ import { createWebStorageStore } from '@/infrastructure/storage/webStorageStore'
 
 const createStore = createIsomorphicFn()
   .server(() => createMemoryStore())
-  .client(() => createWebStorageStore(window.localStorage));
+  .client(() => createWebStorageStore(() => window.localStorage));
 
 /** The only place where the application chooses its implementations. */
 export const podcastCatalog = createPodcastCatalog({
