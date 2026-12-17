@@ -92,6 +92,17 @@ navegador y sin esperar un día.
 - La carga de la cabecera se obtiene del estado del router mediante el hook `useIsNavigating`, así
   que cubre cualquier navegación sin que cada vista tenga que avisar.
 
+- El azul es un tono más oscuro que el del diseño (`#3175b0` en lugar de `#337ab7`): el original no
+  llega al contraste mínimo de WCAG AA sobre las filas grises de la tabla.
+
+### Qué se prueba
+
+- **Unitarios y de componentes:** filtro, caducidad, mappers, almacenes, sanitización y lo que ve el
+  usuario en cada componente, buscado por su rol accesible.
+- **E2E, sobre el build de producción:** las tres vistas, el SSR, la navegación sin recarga, las
+  peticiones que se evitan y el indicador de carga. En cada vista se exige además una consola
+  limpia, ninguna infracción de accesibilidad (axe) y ningún desbordamiento desde 320 px.
+
 ### Ejemplo de test
 
 ```ts
