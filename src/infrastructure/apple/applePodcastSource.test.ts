@@ -170,3 +170,13 @@ test('rejects the podcast when every episode is wrong', async () => {
   });
   await expect(createApplePodcastSource().fetchPodcast('934552872')).rejects.toThrow('trackId');
 });
+
+test('leaves out a wrong podcast of the top list and keeps the others', async () => {
+  const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  mockResponse({ feed: { entry: [{ ...topEntry, 'im:artist': null }, topEntry] } });
+
+  const podcasts = await createApplePodcastSource().fetchTopPodcasts();
+
+  expect(podcasts.map(({ id }) => id)).toEqual(['934552872']);
+  expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('im:artist'));
+});
