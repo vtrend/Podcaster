@@ -1,8 +1,8 @@
 # Podcaster
 
 Mini-aplicación para escuchar podcasts musicales: los 100 más populares de Apple, el detalle de cada
-uno con sus episodios y un reproductor. Es una SPA con renderizado en servidor (SSR) en la primera
-carga, hecha con TanStack Start, React y TypeScript.
+uno con sus episodios y un reproductor. Es una SPA hecha con TanStack Start, React y TypeScript. El servidor renderiza la estructura
+común; los datos de podcasts se cargan en cliente para respetar su caché incluso al recargar.
 
 - [Puesta en marcha](#puesta-en-marcha)
 - [Tecnologías](#tecnologías)
@@ -39,16 +39,17 @@ pnpm install
 
 ## Tecnologías
 
-| Tecnología               | Por qué                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| TanStack Start           | SSR en la primera carga y navegación en cliente después                          |
-| TypeScript               | Modo `strict` y opciones adicionales, como `noUncheckedIndexedAccess`            |
-| Vite                     | Servidor de desarrollo y build de producción                                     |
-| CSS Modules              | CSS propio, sin librerías de componentes, con clases que no chocan               |
-| Biome                    | Linter y formatter en una sola herramienta y una sola configuración              |
-| Vitest y Testing Library | Tests rápidos que comprueban lo que ve el usuario                                |
-| Playwright               | Comprueba en Chrome lo que los tests unitarios no pueden: SSR, caché, navegación |
-| `sanitize-html`          | HTML de terceros seguro, con el mismo resultado en servidor y navegador          |
+| Tecnología               | Por qué                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| TanStack Start           | SSR de la estructura común y rutas de datos en cliente                                     |
+| TypeScript               | Modo `strict` y opciones adicionales, como `noUncheckedIndexedAccess`                      |
+| Vite                     | Servidor de desarrollo y build de producción                                               |
+| CSS Modules              | CSS propio, sin librerías de componentes, con clases que no chocan                         |
+| Biome                    | Linter y formatter en una sola herramienta y una sola configuración                        |
+| Vitest y Testing Library | Tests rápidos que comprueban lo que ve el usuario                                          |
+| Playwright               | Comprueba en Chrome lo que los tests unitarios no pueden: caché entre recargas, navegación |
+| `sanitize-html`          | HTML de terceros seguro, con el mismo resultado en servidor y navegador                    |
+| Zod (`zod/mini`)         | Valida las respuestas de Apple y define sus tipos                                          |
 
 ### Por qué TanStack Start y no Next.js
 
@@ -81,7 +82,7 @@ guardan en dos sitios distintos según dónde se ejecute el código. Así, cada 
 - **Otro proveedor de podcasts:** una nueva implementación de `PodcastSource`.
 - **Otro almacén, como IndexedDB o Redis:** una nueva implementación de `SnapshotStore`. Al ser
   asíncronos, el puerto tendría que pasar a devolver promesas.
-- **Otro formato de respuesta de Apple:** los mappers, porque sus tipos no salen de
+- **Otro formato de respuesta de Apple:** los esquemas y los mappers, porque sus tipos no salen de
   `infrastructure/apple`.
 
 El catálogo recibe por parámetro el origen de datos, el almacén y el reloj (inversión de
@@ -89,22 +90,36 @@ dependencias), así que se prueba sin red, sin navegador y sin esperar un día.
 
 ## Estrategia de caché
 
-1. En la primera carga responde el servidor, con su propia caché en memoria.
-2. El navegador guarda esos datos en `localStorage` con la fecha en que se pidieron a Apple.
-3. En las navegaciones siguientes se leen de `localStorage`, y solo se piden a Apple los que faltan
-   o tienen más de un día.
+1. Las rutas de inicio y detalle usan `ssr: false`: sus loaders consultan primero la caché del navegador,
+   tanto en la entrada directa como en una recarga o navegación SPA.
+2. El listado y cada detalle se guardan en `localStorage` con la fecha original de la petición.
+3. Solo se consulta Apple si el recurso falta, es inválido o tiene más de 24 horas. Las llamadas
+   simultáneas al mismo recurso comparten una petición; los errores no se guardan.
 
-Qué se consigue: volver a una vista ya visitada es inmediato, se hacen muchas menos peticiones y el
-servidor comparte cada respuesta entre todos los usuarios.
+**Decisión sobre SSR:** el servidor no puede leer `localStorage`. Renderizar los datos en servidor
+podría consultar Apple pese a existir una copia cliente vigente y sustituirla por datos distintos.
+Se prioriza el requisito de caché: SSR se conserva para el documento y layout, pero no para el
+contenido de podcasts. La primera visita necesita JavaScript y una carga en cliente; tampoco puede
+resolverse en el servidor el estado HTTP 404 de un podcast o episodio inexistente (se muestra el aviso
+en cliente con respuesta inicial 200). Las rutas desconocidas siguen respondiendo 404 en servidor.
 
-Decisiones:
+**Almacenamiento bloqueado:** se protege incluso el acceso a `window.localStorage`, así como lectura,
+escritura, enumeración y eliminación. Si no puede persistirse, se usa una caché en memoria durante la
+vida del documento y se registra el error. En este caso una recarga pierde la caché: no es posible
+prometer persistencia si el navegador la impide. Solo los errores de cuota provocan eliminación de
+entradas propias, empezando por las más antiguas; otros errores no borran datos.
 
-- Las peticiones simultáneas del mismo recurso comparten una única llamada.
-- No se guardan errores, listados vacíos ni podcasts inexistentes.
-- Si `localStorage` se llena, se eliminan primero los datos más antiguos de la aplicación.
-- La caché del servidor tiene un tamaño máximo.
-- No se precargan podcasts al pasar el ratón: Apple limita las peticiones por minuto y recorrer el
-  listado lanzaría decenas.
+**Validación en tiempo de ejecución:** el JSON de Apple entra como `unknown` y se valida antes de
+mapearlo con esquemas de Zod, de los que también salen los tipos. Se comprueban estructuras, campos requeridos, identificadores, fechas, contadores y
+campos opcionales. Las respuestas incompatibles fallan sin guardarse, y el error indica qué campo no es correcto.
+Un episodio incorrecto se descarta con un aviso en la consola, sin afectar al resto del podcast; si lo
+son todos, se considera un cambio de formato y falla la respuesta entera. Al leer una caché se valida
+el timestamp y el contenido del recurso, incluida la coincidencia del ID del detalle con su clave.
+Las entradas inválidas se tratan como ausentes y se reemplazan después de una respuesta válida.
+Los campos opcionales ausentes de los episodios siguen admitiéndose.
+
+La caché evita peticiones repetidas dentro de las 24 horas, también al recargar. El adaptador de
+memoria sigue disponible para usos sin almacenamiento persistente, con un tamaño máximo.
 
 ## Componentes y estado
 
@@ -138,11 +153,13 @@ el loader de cada ruta.
 
 - **Unitarios y de componentes:** filtro, caducidad, mappers, almacenes, sanitización y lo que ve el
   usuario en cada componente, buscado por su rol accesible.
-- **E2E, sobre el build de producción:** las tres vistas, el SSR, la navegación sin recarga, las
+- **E2E, sobre el build de producción:** las tres vistas, la estructura SSR, la navegación sin recarga, las
   peticiones que se evitan y el indicador de carga. En cada vista se exige además una consola
   limpia, ninguna infracción de accesibilidad (axe) y ningún desbordamiento horizontal.
 
-Los e2e usan respuestas simuladas de Apple, también en el servidor, para no depender de su servicio.
+Los e2e simulan Apple en el navegador y prohíben peticiones a Apple desde el servidor, para detectar
+regresiones de SSR. Incluyen recargas de las tres rutas con caché vigente y almacenamiento bloqueado.
+Los tests unitarios cubren respuestas y cachés malformadas, cuota y fallos de acceso y recuperación.
 A cambio, no detectan un cambio en el formato de su API.
 
 Ejemplo, la regla de la caché de un día:

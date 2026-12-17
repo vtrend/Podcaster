@@ -16,7 +16,10 @@ function setup() {
   let time = START;
   const source = {
     fetchTopPodcasts: vi.fn<PodcastSource['fetchTopPodcasts']>(async () => [buildPodcast()]),
-    fetchPodcast: vi.fn<PodcastSource['fetchPodcast']>(async () => buildLookup()),
+    fetchPodcast: vi.fn<PodcastSource['fetchPodcast']>(async (id) => {
+      const lookup = buildLookup();
+      return { ...lookup, podcast: { ...lookup.podcast, id } };
+    }),
   };
   const catalog = createPodcastCatalog({ source, store: createMemoryStore(), now: () => time });
   const clock = {
@@ -121,28 +124,30 @@ describe('getPodcast', () => {
   });
 });
 
-describe('remembering data obtained elsewhere', () => {
-  test('avoids the request and keeps the original date', async () => {
-    const { catalog, source, clock } = setup();
-    catalog.rememberTopPodcasts({ data: [buildPodcast()], requestedAt: START - ONE_DAY_MS });
-    catalog.rememberPodcast({ data: buildPodcastDetail(), requestedAt: START });
+test.each([null, {}, [{ id: '1' }], []])('refetches invalid cached top data: %j', async (data) => {
+  const source = {
+    fetchTopPodcasts: vi.fn(async () => [buildPodcast()]),
+    fetchPodcast: vi.fn(async () => buildLookup()),
+  };
+  const store = createMemoryStore();
+  store.write('top-podcasts', { data, requestedAt: START });
+  const catalog = createPodcastCatalog({ source, store, now: () => START });
+  expect((await catalog.getTopPodcasts()).data).toEqual([buildPodcast()]);
+  expect(source.fetchTopPodcasts).toHaveBeenCalledOnce();
+});
 
-    await catalog.getTopPodcasts();
-    await catalog.getPodcast('934552872');
-    expect(source.fetchTopPodcasts).not.toHaveBeenCalled();
-    expect(source.fetchPodcast).not.toHaveBeenCalled();
-
-    clock.advance(1);
-    await catalog.getTopPodcasts();
-    expect(source.fetchTopPodcasts).toHaveBeenCalledTimes(1);
-  });
-
-  test('does not replace newer data', async () => {
-    const { catalog } = setup();
-    await catalog.getTopPodcasts();
-
-    catalog.rememberTopPodcasts({ data: [], requestedAt: START - 1 });
-
-    expect((await catalog.getTopPodcasts()).data).toEqual([buildPodcast()]);
-  });
+test.each([
+  { ...buildPodcastDetail(), episodes: [buildEpisode({ durationMs: -1 })] },
+  { ...buildPodcastDetail(), episodes: [buildEpisode({ publishedAt: 'invalid' })] },
+  { ...buildPodcastDetail(), podcast: buildPodcast({ id: '2' }) },
+])('refetches invalid cached podcast data', async (data) => {
+  const source = {
+    fetchTopPodcasts: vi.fn(async () => [buildPodcast()]),
+    fetchPodcast: vi.fn(async () => buildLookup()),
+  };
+  const store = createMemoryStore();
+  store.write('podcast:934552872', { data, requestedAt: START });
+  const catalog = createPodcastCatalog({ source, store, now: () => START });
+  expect((await catalog.getPodcast('934552872'))?.data).toEqual(buildPodcastDetail());
+  expect(source.fetchPodcast).toHaveBeenCalledOnce();
 });

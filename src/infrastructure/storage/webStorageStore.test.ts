@@ -53,3 +53,43 @@ test('reports the error and continues when there is no way to store the data', (
 
   expect(consoleError).toHaveBeenCalledOnce();
 });
+
+test('uses memory when accessing localStorage itself is forbidden', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const store = createWebStorageStore(() => {
+    throw new DOMException('Blocked', 'SecurityError');
+  });
+  expect(store.read('a')).toBeNull();
+  expect(() => store.write('a', { data: 1, requestedAt: 1 })).not.toThrow();
+  expect(store.read('a')).toEqual({ data: 1, requestedAt: 1 });
+});
+
+test.each(['length', 'key', 'removeItem'] as const)(
+  'survives a failure in quota recovery: %s',
+  (method) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    localStorage.setItem('podcaster:v1:old', JSON.stringify({ data: 0, requestedAt: 0 }));
+    limitEntries(1);
+    if (method === 'length')
+      vi.spyOn(Storage.prototype, 'length', 'get').mockImplementation(() => {
+        throw new Error('Blocked');
+      });
+    else
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new Error('Blocked');
+      });
+    const store = createWebStorageStore(localStorage);
+    expect(() => store.write('a', { data: 1, requestedAt: 1 })).not.toThrow();
+    expect(store.read('a')).toEqual({ data: 1, requestedAt: 1 });
+  },
+);
+
+test('does not evict entries for a non-quota error', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  localStorage.setItem('podcaster:v1:old', JSON.stringify({ data: 0, requestedAt: 0 }));
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError');
+  });
+  createWebStorageStore(localStorage).write('new', { data: 1, requestedAt: 1 });
+  expect(localStorage.getItem('podcaster:v1:old')).not.toBeNull();
+});
