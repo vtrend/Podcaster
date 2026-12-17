@@ -63,14 +63,18 @@ navegador y sin esperar un día.
 - El almacén es un puerto con dos implementaciones: `localStorage` en el navegador y memoria, con
   tamaño limitado, en el servidor.
 - Las peticiones simultáneas del mismo recurso comparten una única llamada.
+- No se precargan podcasts al pasar el ratón: Apple limita las peticiones por minuto y recorrer el
+  listado lanzaría decenas.
 - No se guardan errores, listados vacíos ni podcasts inexistentes.
 - Si `localStorage` se llena, se eliminan primero los datos más antiguos de la aplicación.
 
 ### Componentes y estado
 
 - `pages/` compone cada vista y `podcasts/` contiene piezas que solo reciben props, fáciles de probar
-  y reutilizar: `PodcastFilter`, `PodcastGrid` y `PodcastCard`.
+  y reutilizar: `PodcastFilter`, `PodcastCard`, `PodcastSidebar`, `EpisodeTable`...
 - Las rutas cargan los datos y se los pasan a la página, que no sabe de dónde salen.
+- El detalle es una ruta padre con la barra lateral, y la lista de episodios y el episodio son rutas
+  hijas. Al pasar de una a otra solo cambia el contenido.
 - El texto del filtro está en un contexto de React (`PodcastFilterContext`) por encima de las rutas,
   para conservarlo al volver de un podcast. La regla de filtrado es una función pura del dominio.
 
