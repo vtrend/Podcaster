@@ -7,8 +7,8 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultErrorComponent: ErrorPage,
-    defaultPreload: 'intent',
-    defaultPreloadStaleTime: 0,
+    // Apple limits the requests per minute, so hovering over the podcasts must not load them.
+    defaultPreload: false,
   });
 
   return router;
