@@ -3,6 +3,10 @@
 const IMAGE =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg"%3E%3Crect width="170" height="170" fill="teal"/%3E%3C/svg%3E';
 
+/** A WAV file without samples: valid audio that needs no network. */
+const SILENT_AUDIO =
+  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+
 const topPodcasts = {
   feed: {
     entry: Array.from({ length: 100 }, (_, index) => ({
@@ -31,8 +35,8 @@ function lookup(podcastId: string) {
     trackId: 1000 + index,
     trackName: `Episode ${index + 1}`,
     releaseDate: '2016-03-01T10:00:00Z',
-    description: `Description of episode ${index + 1}`,
-    episodeUrl: 'https://example.com/episode.mp3',
+    description: `<p>About <strong>episode ${index + 1}</strong></p><img src="x" onerror="window.hacked = true">`,
+    episodeUrl: SILENT_AUDIO,
     // Some real episodes have no duration.
     ...(index > 0 && { trackTimeMillis: 840_000 }),
   }));

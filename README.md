@@ -54,6 +54,13 @@ navegador y sin esperar un día.
 - `episodeCount` es el total de episodios del podcast. El listado contiene los 20 más recientes, el
   límite de la URL del enunciado.
 
+- Un episodio solo se puede abrir mientras esté entre esos 20: Apple no permite consultarlo suelto.
+  Si ya no está, se avisa y se mantiene la barra lateral del podcast.
+- Las descripciones de episodios pueden traer HTML de terceros. Se interpretan después de pasar por
+  una lista cerrada de etiquetas y atributos (`toSafeHtml`). Se usa `sanitize-html` porque da el
+  mismo resultado en servidor y navegador; sanitizar es un problema de seguridad en el que no
+  compensa una solución propia.
+
 ### Estrategia de caché
 
 - El listado y cada detalle se guardan con la fecha en que se pidieron y solo se vuelven a pedir
