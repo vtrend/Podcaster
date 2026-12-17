@@ -1,8 +1,14 @@
 import { test as base } from '@playwright/test';
 import { appleResponse, isAppleUrl } from './appleFixtures.ts';
 
-/** Adds the requests that the browser, not the server, makes to Apple. */
-export const test = base.extend<{ appleRequests: string[] }>({
+interface Fixtures {
+  /** Requests to Apple made by the browser, not by the server. */
+  appleRequests: string[];
+  /** Errors and warnings of the browser console. */
+  consoleProblems: string[];
+}
+
+export const test = base.extend<Fixtures>({
   appleRequests: [
     async ({ page }, use) => {
       const requests: string[] = [];
@@ -21,6 +27,15 @@ export const test = base.extend<{ appleRequests: string[] }>({
     },
     { auto: true },
   ],
+
+  consoleProblems: async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on('pageerror', (error) => problems.push(error.message));
+    page.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+    });
+    await use(problems);
+  },
 });
 
 export { expect } from '@playwright/test';

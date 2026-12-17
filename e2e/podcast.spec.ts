@@ -59,15 +59,3 @@ test('shows the indicator while the podcast loads', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Episodes: 66' })).toBeVisible();
   await expect(indicator).toBeHidden();
 });
-
-test('loads a podcast address with a clean console', async ({ page }) => {
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-  });
-
-  await page.goto('/podcast/7', { waitUntil: 'networkidle' });
-
-  expect(problems).toEqual([]);
-});

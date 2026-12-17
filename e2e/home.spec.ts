@@ -70,14 +70,15 @@ test('requests the podcasts again when a day has passed', async ({ page, appleRe
   expect(appleRequests).toHaveLength(2);
 });
 
-test('shows the error in the console when the podcasts cannot be loaded', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+test('shows the error in the console when the podcasts cannot be loaded', async ({
+  page,
+  consoleProblems,
+}) => {
   await page.goto('/unknown', { waitUntil: 'networkidle' });
   await page.route('https://itunes.apple.com/**', (route) => route.fulfill({ status: 503 }));
 
   await page.getByRole('link', { name: 'Podcaster' }).click();
 
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
-  expect(errors.join()).toContain('Error: Request to');
+  expect(consoleProblems.join()).toContain('Error: Request to');
 });
