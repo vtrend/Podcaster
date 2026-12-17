@@ -1,6 +1,7 @@
 :root {
   /* Colour */
-  --color-primary: #337ab7;
+  /* A shade darker than the design (#337ab7), to be readable over --color-surface-alt. */
+  --color-primary: #3175b0;
   --color-primary-dark: #23527c;
   --color-primary-light: #a9c9e4;
   --color-text: #222;
