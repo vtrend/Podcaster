@@ -1,0 +1,37 @@
+.link {
+  display: block;
+  color: var(--color-text);
+}
+
+.image {
+  width: 100%;
+  max-width: 12rem;
+  height: auto;
+  margin: 0 auto var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+.section {
+  padding: var(--space-3) var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.title {
+  font-size: var(--font-size-md);
+}
+
+.author {
+  font-style: italic;
+}
+
+.descriptionTitle {
+  font-size: var(--font-size-sm);
+}
+
+.description {
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  overflow-wrap: anywhere;
+  /* Apple separates the paragraphs with line breaks. */
+  white-space: pre-line;
+}

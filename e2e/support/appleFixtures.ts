@@ -15,10 +15,35 @@ const topPodcasts = {
   },
 };
 
+function lookup(podcastId: string) {
+  if (Number(podcastId) > 100) return { resultCount: 0, results: [] };
+
+  const podcast = {
+    wrapperType: 'track',
+    collectionId: Number(podcastId),
+    collectionName: `Podcast ${podcastId}`,
+    artistName: `Author ${podcastId}`,
+    artworkUrl600: IMAGE,
+    trackCount: 66,
+  };
+  const episodes = Array.from({ length: 20 }, (_, index) => ({
+    wrapperType: 'podcastEpisode',
+    trackId: 1000 + index,
+    trackName: `Episode ${index + 1}`,
+    releaseDate: '2016-03-01T10:00:00Z',
+    description: `Description of episode ${index + 1}`,
+    episodeUrl: 'https://example.com/episode.mp3',
+    // Some real episodes have no duration.
+    ...(index > 0 && { trackTimeMillis: 840_000 }),
+  }));
+  return { resultCount: 21, results: [podcast, ...episodes] };
+}
+
 export const isAppleUrl = (url: string) => new URL(url).hostname === 'itunes.apple.com';
 
 export function appleResponse(url: string): unknown {
-  const { pathname } = new URL(url);
+  const { pathname, searchParams } = new URL(url);
   if (pathname.includes('/toppodcasts/')) return topPodcasts;
+  if (pathname === '/lookup') return lookup(searchParams.get('id') ?? '');
   throw new Error(`There is no fixture for ${url}`);
 }
