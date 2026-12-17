@@ -120,3 +120,53 @@ describe('fetchPodcast', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+test.each([
+  null,
+  {},
+  { feed: { entry: [null] } },
+  { feed: { entry: [{ ...topEntry, 'im:name': { label: 123 } }] } },
+])('rejects malformed top responses: %j', async (body) => {
+  mockResponse(body);
+  await expect(createApplePodcastSource().fetchTopPodcasts()).rejects.toThrow('Invalid Apple');
+});
+
+test.each([
+  null,
+  {},
+  { results: [episode] },
+  { results: [{ ...podcast, trackCount: -1 }] },
+  { results: [podcast, { ...episode, releaseDate: 'invalid' }] },
+  { results: [podcast, { ...episode, trackTimeMillis: '100' }] },
+])('rejects malformed lookup responses: %j', async (body) => {
+  mockResponse(body);
+  await expect(createApplePodcastSource().fetchPodcast('934552872')).rejects.toThrow(
+    'Invalid Apple',
+  );
+});
+
+test('the error says which field is wrong', async () => {
+  mockResponse({ results: [{ ...podcast, trackCount: 'many' }, episode] });
+  await expect(createApplePodcastSource().fetchPodcast('934552872')).rejects.toThrow('trackCount');
+});
+
+test.each([
+  ['without a valid id', { ...episode, trackId: 'abc' }, 'trackId'],
+  ['with an invalid date', { ...episode, releaseDate: 'invalid' }, 'releaseDate'],
+  ['of an unknown type', { ...episode, wrapperType: 'other' }, 'wrapperType'],
+])('leaves out an episode %s and keeps the others', async (_, wrongEpisode, field) => {
+  const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  mockResponse({ results: [podcast, wrongEpisode, episode] });
+
+  const result = await createApplePodcastSource().fetchPodcast('934552872');
+
+  expect(result?.episodes.map(({ id }) => id)).toEqual(['1000']);
+  expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(field));
+});
+
+test('rejects the podcast when every episode is wrong', async () => {
+  mockResponse({
+    results: [podcast, { ...episode, trackId: 'abc' }, { ...episode, trackId: null }],
+  });
+  await expect(createApplePodcastSource().fetchPodcast('934552872')).rejects.toThrow('trackId');
+});

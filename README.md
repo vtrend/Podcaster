@@ -49,6 +49,7 @@ pnpm install
 | Vitest y Testing Library | Tests rápidos que comprueban lo que ve el usuario                                          |
 | Playwright               | Comprueba en Chrome lo que los tests unitarios no pueden: caché entre recargas, navegación |
 | `sanitize-html`          | HTML de terceros seguro, con el mismo resultado en servidor y navegador                    |
+| Zod (`zod/mini`)         | Valida las respuestas de Apple y define sus tipos                                          |
 
 ### Por qué TanStack Start y no Next.js
 
@@ -81,7 +82,7 @@ guardan en dos sitios distintos según dónde se ejecute el código. Así, cada 
 - **Otro proveedor de podcasts:** una nueva implementación de `PodcastSource`.
 - **Otro almacén, como IndexedDB o Redis:** una nueva implementación de `SnapshotStore`. Al ser
   asíncronos, el puerto tendría que pasar a devolver promesas.
-- **Otro formato de respuesta de Apple:** los mappers, porque sus tipos no salen de
+- **Otro formato de respuesta de Apple:** los esquemas y los mappers, porque sus tipos no salen de
   `infrastructure/apple`.
 
 El catálogo recibe por parámetro el origen de datos, el almacén y el reloj (inversión de
@@ -109,11 +110,13 @@ prometer persistencia si el navegador la impide. Solo los errores de cuota provo
 entradas propias, empezando por las más antiguas; otros errores no borran datos.
 
 **Validación en tiempo de ejecución:** el JSON de Apple entra como `unknown` y se valida antes de
-mapearlo. Se comprueban estructuras, campos requeridos, identificadores, fechas, contadores y
-campos opcionales. Las respuestas incompatibles fallan sin guardarse. Al leer una caché se valida
+mapearlo con esquemas de Zod, de los que también salen los tipos. Se comprueban estructuras, campos requeridos, identificadores, fechas, contadores y
+campos opcionales. Las respuestas incompatibles fallan sin guardarse, y el error indica qué campo no es correcto.
+Un episodio incorrecto se descarta con un aviso en la consola, sin afectar al resto del podcast; si lo
+son todos, se considera un cambio de formato y falla la respuesta entera. Al leer una caché se valida
 el timestamp y el contenido del recurso, incluida la coincidencia del ID del detalle con su clave.
 Las entradas inválidas se tratan como ausentes y se reemplazan después de una respuesta válida.
-Los campos opcionales ausentes de los episodios siguen admitiéndose. No se añaden dependencias.
+Los campos opcionales ausentes de los episodios siguen admitiéndose.
 
 La caché evita peticiones repetidas dentro de las 24 horas, también al recargar. El adaptador de
 memoria sigue disponible para usos sin almacenamiento persistente, con un tamaño máximo.

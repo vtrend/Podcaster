@@ -6,7 +6,7 @@ import type {
   PodcastDto,
   TopPodcastEntryDto,
   TopPodcastsDto,
-} from './appleDtos';
+} from './appleSchemas';
 
 export function toTopPodcasts({ feed }: TopPodcastsDto): Podcast[] {
   return (feed.entry ?? []).map(toPodcast);
